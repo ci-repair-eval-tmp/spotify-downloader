@@ -2,10 +2,10 @@
 AZLyrics lyrics module.
 """
 
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, cast
 
 import requests
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from spotdl.providers.lyrics.base import LyricsProvider
 
@@ -72,7 +72,7 @@ class AzLyrics(LyricsProvider):
         if soup is None:
             return {}
 
-        td_tags = soup.find_all("td")
+        td_tags = cast(List[Tag], soup.find_all("td"))
         if len(td_tags) == 0:
             return {}
 
@@ -82,13 +82,13 @@ class AzLyrics(LyricsProvider):
             if len(a_tags) == 0:
                 continue
 
-            a_tag = a_tags[0]
-            url = a_tag["href"].strip()
+            a_tag = cast(Tag, a_tags[0])
+            url = str(a_tag["href"]).strip()
             if url == "":
                 continue
 
-            title = td_tag.find("span").get_text().strip()
-            artist = td_tag.find("b").get_text().strip()
+            title = cast(Tag, td_tag.find("span")).get_text().strip()
+            artist = cast(Tag, td_tag.find("b")).get_text().strip()
 
             results[f"{artist} - {title}"] = url
 
