@@ -72,23 +72,27 @@ class AzLyrics(LyricsProvider):
         if soup is None:
             return {}
 
-        td_tags = soup.find_all("td")
+        td_tags = soup.select("td")
         if len(td_tags) == 0:
             return {}
 
         results = {}
         for td_tag in td_tags:
-            a_tags = td_tag.find_all("a", href=True)
+            a_tags = td_tag.select("a[href]")
             if len(a_tags) == 0:
                 continue
 
-            a_tag = a_tags[0]
-            url = a_tag["href"].strip()
+            url = str(a_tags[0].get("href", "")).strip()
             if url == "":
                 continue
 
-            title = td_tag.find("span").get_text().strip()
-            artist = td_tag.find("b").get_text().strip()
+            title_tag = td_tag.select_one("span")
+            artist_tag = td_tag.select_one("b")
+            if title_tag is None or artist_tag is None:
+                continue
+
+            title = title_tag.get_text().strip()
+            artist = artist_tag.get_text().strip()
 
             results[f"{artist} - {title}"] = url
 
