@@ -2,10 +2,11 @@
 AZLyrics lyrics module.
 """
 
-from typing import Dict, List, Optional
+from typing import Dict, Iterable, List, Optional
 
 import requests
 from bs4 import BeautifulSoup
+from bs4.element import PageElement, Tag
 
 from spotdl.providers.lyrics.base import LyricsProvider
 
@@ -76,19 +77,51 @@ class AzLyrics(LyricsProvider):
         if len(td_tags) == 0:
             return {}
 
+        return self._parse_search_results(td_tags)
+
+    @staticmethod
+    def _parse_search_results(td_tags: Iterable[PageElement]) -> Dict[str, str]:
+        """
+        Parses the search results from the given td tags.
+
+        ### Arguments
+        - td_tags: The td tags to parse.
+
+        ### Returns
+        - A dictionary with the results. (The key is the title and the value is the url.)
+        """
+
         results = {}
         for td_tag in td_tags:
+            if not isinstance(td_tag, Tag):
+                continue
+
             a_tags = td_tag.find_all("a", href=True)
             if len(a_tags) == 0:
                 continue
 
             a_tag = a_tags[0]
-            url = a_tag["href"].strip()
+            if not isinstance(a_tag, Tag):
+                continue
+
+            href = a_tag["href"]
+            if not isinstance(href, str):
+                continue
+
+            url = href.strip()
             if url == "":
                 continue
 
-            title = td_tag.find("span").get_text().strip()
-            artist = td_tag.find("b").get_text().strip()
+            title_tag = td_tag.find("span")
+            if not isinstance(title_tag, Tag):
+                continue
+
+            artist_tag = td_tag.find("b")
+            if not isinstance(artist_tag, Tag):
+                continue
+
+            title = title_tag.get_text().strip()
+            artist = artist_tag.get_text().strip()
 
             results[f"{artist} - {title}"] = url
 
