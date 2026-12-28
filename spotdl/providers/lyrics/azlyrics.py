@@ -2,10 +2,10 @@
 AZLyrics lyrics module.
 """
 
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import requests
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from spotdl.providers.lyrics.base import LyricsProvider
 
@@ -78,21 +78,53 @@ class AzLyrics(LyricsProvider):
 
         results = {}
         for td_tag in td_tags:
-            a_tags = td_tag.find_all("a", href=True)
-            if len(a_tags) == 0:
+            result = self._parse_result(td_tag)
+            if result is None:
                 continue
 
-            a_tag = a_tags[0]
-            url = a_tag["href"].strip()
-            if url == "":
-                continue
-
-            title = td_tag.find("span").get_text().strip()
-            artist = td_tag.find("b").get_text().strip()
-
-            results[f"{artist} - {title}"] = url
+            key, url = result
+            results[key] = url
 
         return results
+
+    @staticmethod
+    def _parse_result(td_tag: object) -> Optional[Tuple[str, str]]:
+        """
+        Parses a single table cell from the AZLyrics search results.
+
+        ### Arguments
+        - td_tag: The table cell to parse.
+
+        ### Returns
+        - A tuple with the result key and url, or None if the cell is invalid.
+        """
+
+        if not isinstance(td_tag, Tag):
+            return None
+
+        a_tags = td_tag.find_all("a", href=True)
+        a_tag = a_tags[0] if a_tags else None
+        if not isinstance(a_tag, Tag):
+            return None
+
+        url = a_tag.get("href")
+        if not isinstance(url, str):
+            return None
+
+        url = url.strip()
+        title_tag = td_tag.find("span")
+        artist_tag = td_tag.find("b")
+        if (
+            not url
+            or not isinstance(title_tag, Tag)
+            or not isinstance(artist_tag, Tag)
+        ):
+            return None
+
+        title = title_tag.get_text().strip()
+        artist = artist_tag.get_text().strip()
+
+        return f"{artist} - {title}", url
 
     def extract_lyrics(self, url: str, **_) -> Optional[str]:
         """
