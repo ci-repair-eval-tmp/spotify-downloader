@@ -5,7 +5,7 @@ AZLyrics lyrics module.
 from typing import Dict, List, Optional
 
 import requests
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from spotdl.providers.lyrics.base import LyricsProvider
 
@@ -78,17 +78,29 @@ class AzLyrics(LyricsProvider):
 
         results = {}
         for td_tag in td_tags:
+            assert isinstance(td_tag, Tag)
+
             a_tags = td_tag.find_all("a", href=True)
             if len(a_tags) == 0:
                 continue
 
             a_tag = a_tags[0]
-            url = a_tag["href"].strip()
+            assert isinstance(a_tag, Tag)
+
+            url_attr = a_tag["href"]
+            assert isinstance(url_attr, str)
+
+            url = url_attr.strip()
             if url == "":
                 continue
 
-            title = td_tag.find("span").get_text().strip()
-            artist = td_tag.find("b").get_text().strip()
+            title_tag = td_tag.find("span")
+            artist_tag = td_tag.find("b")
+            assert isinstance(title_tag, Tag)
+            assert isinstance(artist_tag, Tag)
+
+            title = title_tag.get_text().strip()
+            artist = artist_tag.get_text().strip()
 
             results[f"{artist} - {title}"] = url
 
